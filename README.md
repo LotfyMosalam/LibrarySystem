@@ -206,7 +206,7 @@ dotnet run
 ### 🌐 5. Access Swagger UI
 
 ```
-https://localhost:5001/swagger
+https://localhost:7192/swagger
 ```
 
 ---
