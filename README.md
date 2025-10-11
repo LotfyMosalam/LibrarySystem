@@ -150,6 +150,7 @@ It includes tables and relationships for:
 * `ActivityLogs`
 
 📎 **ERD**: [See `Docs/Library_ERD.png`](Docs/Library_ERD.png)
+<img width="1383" height="737" alt="image" src="https://github.com/user-attachments/assets/3d5f68e1-f1e3-4946-ba11-37a408a865bd" />
 
 ---
 
