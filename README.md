@@ -149,7 +149,7 @@ It includes tables and relationships for:
 * `AspNetUsers`, `AspNetRoles` (for RBAC)
 * `ActivityLogs`
 
-📎 **ERD**: [See `Docs/Library_ERD.png`](Docs/Library_ERD.png)
+📎 **ERD**: 
 <img width="1383" height="737" alt="image" src="https://github.com/user-attachments/assets/3d5f68e1-f1e3-4946-ba11-37a408a865bd" />
 
 ---
