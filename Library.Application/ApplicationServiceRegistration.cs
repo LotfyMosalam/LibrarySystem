@@ -7,6 +7,7 @@ using AutoMapper;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
+using Library.Application.Mappings;
 
 namespace Library.Application
 {
@@ -14,7 +15,7 @@ namespace Library.Application
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
-            services.AddAutoMapper(Assembly.GetExecutingAssembly());
+            services.AddAutoMapper(typeof(MappingProfile));
 
             services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 

@@ -1,22 +1,24 @@
-﻿using System;
+﻿using Library.Application.DTOs.Authors;
+using Library.Application.Interfaces;
+using Library.Core.Entities;
+using MediatR;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Library.Application.DTOs.Authors;
-using Library.Application.Interfaces;
-using Library.Core.Entities;
 
 namespace Library.Infrastructure.Services
 {
     public class AuthorService : IAuthorService
     {
         private readonly IAuthorRepository _repo;
-
-        public AuthorService(IAuthorRepository repo)
+        
+        public AuthorService(IAuthorRepository repo, IUnitOfWork unit)
         {
             _repo = repo;
         }
+
 
         public async Task<IEnumerable<AuthorDto>> GetAllAsync()
         {
@@ -24,11 +26,13 @@ namespace Library.Infrastructure.Services
             return authors.Select(MapToDto).ToList();
         }
 
+
         public async Task<AuthorDto?> GetByIdAsync(Guid id)
         {
             var author = await _repo.GetByIdWithBooksAsync(id);
             return author == null ? null : MapToDto(author);
         }
+
 
         public async Task<AuthorDto> CreateAsync(CreateAuthorDto dto)
         {
@@ -42,6 +46,7 @@ namespace Library.Infrastructure.Services
             };
 
             await _repo.AddAsync(author);
+            await _repo.SaveChangesAsync();
             return MapToDto(author);
         }
 
@@ -56,6 +61,7 @@ namespace Library.Infrastructure.Services
             author.DateOfBirth = dto.DateOfBirth;
 
             await _repo.UpdateAsync(author);
+            await _repo.SaveChangesAsync();
             return true;
         }
 
@@ -64,7 +70,8 @@ namespace Library.Infrastructure.Services
             var author = await _repo.GetByIdAsync(id);
             if (author == null) return false;
 
-            _repo.Remove(author);
+            await _repo.DeleteAsync(author);
+            await _repo.SaveChangesAsync();
             return true;
         }
 

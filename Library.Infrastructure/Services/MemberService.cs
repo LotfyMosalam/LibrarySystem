@@ -117,7 +117,7 @@ namespace Library.Infrastructure.Services
             var member = await _memberRepo.GetByIdAsync(id);
             if (member == null) return false;
 
-            _memberRepo.DeleteMemberAsync(id);
+            await _memberRepo.DeleteMemberAsync(id);
             await _context.SaveChangesAsync();
             await _logger.LogAsync("system", "Delete", "Member", $"Deleted {member.MembershipNumber}");
             return true;

@@ -12,6 +12,10 @@ namespace Library.Application.Interfaces
         
         IBookRepository Books { get; }
         IGenericRepository<Member> Members { get; }
+        IGenericRepository<Author> Authors { get; }
+        IGenericRepository<Category> Categories { get; }
+        IGenericRepository<Publisher> Publishers { get; }
+        IGenericRepository<Language> Languages { get; }
         IGenericRepository<BorrowTransaction> BorrowTransactions { get; }
         IGenericRepository<ActivityLog> ActivityLogs { get; }
 

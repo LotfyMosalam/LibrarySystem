@@ -37,7 +37,7 @@ namespace Library.Api.Controllers
         
         [HttpPost]
         [Authorize(Roles = "Administrator,Librarian")]
-        public async Task<IActionResult> Create([FromBody] CreateCategoryDto dto)
+        public async Task<IActionResult> Create(CreateCategoryDto dto)
         {
             var result = await _svc.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);

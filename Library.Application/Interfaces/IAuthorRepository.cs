@@ -11,6 +11,7 @@ namespace Library.Application.Interfaces
     {
         Task<Author?> GetByIdWithBooksAsync(Guid id);
         Task<IEnumerable<Author>> GetAllWithBooksAsync();
+        Task<int> SaveChangesAsync();
     }
 }
 

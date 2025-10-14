@@ -1,87 +1,88 @@
 ﻿using Library.Application.DTOs.Books;
-using Library.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Library.Api.Controllers
+namespace Library.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
     public class BooksController : ControllerBase
     {
-        private readonly IBookService _svc;
-        private readonly ILogger<BooksController> _logger;
+        private readonly IBookService _service;
 
-        public BooksController(IBookService svc, ILogger<BooksController> logger)
+        public BooksController(IBookService service)
         {
-            _svc = svc;
-            _logger = logger;
+            _service = service;
         }
 
+        // Get all books
         [HttpGet]
-        [AllowAnonymous]
+        [Authorize(Roles = "Administrator,Librarian,Staff")]
         public async Task<IActionResult> GetAll()
         {
-            var books = await _svc.GetAllAsync();
+            var books = await _service.GetAllAsync();
             return Ok(books);
         }
 
-
-        [HttpGet("{id:guid}")]
-        [AllowAnonymous]
+        // Get book by ID
+        [HttpGet("{id}")]
+        [Authorize(Roles = "Administrator,Librarian,Staff")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var book = await _svc.GetByIdAsync(id);
+            var book = await _service.GetByIdAsync(id);
             if (book == null) return NotFound();
             return Ok(book);
         }
 
-
+        // Create new book
         [HttpPost]
-        [Authorize(Roles = "Librarian,Administrator")]
-        public async Task<IActionResult> Create([FromBody] CreateBookDto dto)
+        [Authorize(Roles = "Administrator,Librarian")]
+        public async Task<IActionResult> Create(CreateBookDto dto)
         {
-            var result = await _svc.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            var id = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id }, new { id });
         }
 
-
-        [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Librarian,Administrator")]
-        public async Task<IActionResult> Update(Guid id, [FromBody] UpdateBookDto dto)
+        // Update book
+        [HttpPut("{id}")]
+        [Authorize(Roles = "Administrator,Librarian")]
+        public async Task<IActionResult> Update(Guid id, UpdateBookDto dto)
         {
-            if (id != dto.Id) return BadRequest();
-            var ok = await _svc.UpdateAsync(dto);
-            if (!ok) return NotFound();
+            if (id != dto.Id) return BadRequest("ID mismatch");
+
+            var success = await _service.UpdateAsync(dto);
+            if (!success) return NotFound();
+
             return NoContent();
         }
 
-
-        [HttpDelete("{id:guid}")]
+        // Delete book
+        [HttpDelete("{id}")]
         [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var ok = await _svc.DeleteAsync(id);
-            if (!ok) return NotFound();
+            var success = await _service.DeleteAsync(id);
+            if (!success) return NotFound();
+
             return NoContent();
         }
 
-
+        // Search books by title, author, category
         [HttpGet("search")]
-        [AllowAnonymous]
+        [Authorize(Roles = "Administrator,Librarian,Staff")]
         public async Task<IActionResult> Search([FromQuery] string? title, [FromQuery] string? author, [FromQuery] string? category)
         {
-            var list = await _svc.SearchAsync(title, author, category);
-            return Ok(list);
+            var results = await _service.SearchAsync(title, author, category);
+            return Ok(results);
         }
 
-
+        // Get books by status (In/Out)
         [HttpGet("status/{status}")]
-        [AllowAnonymous]
+        [Authorize(Roles = "Administrator,Librarian,Staff")]
         public async Task<IActionResult> GetByStatus(string status)
         {
-            var list = await _svc.GetByStatusAsync(status);
-            return Ok(list);
+            var results = await _service.GetByStatusAsync(status);
+            return Ok(results);
         }
     }
 }

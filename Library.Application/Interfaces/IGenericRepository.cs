@@ -14,6 +14,7 @@ namespace Library.Application.Interfaces
         Task UpdateAsync(T entity);
         void Update(T entity);
         void Remove(T entity);
+        Task DeleteAsync(T entity);
         
     }
 }
