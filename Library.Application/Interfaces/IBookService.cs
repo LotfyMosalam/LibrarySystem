@@ -5,17 +5,14 @@ using System.Text;
 using System.Threading.Tasks;
 using Library.Application.DTOs.Books;
 
-namespace Library.Application.Interfaces
+public interface IBookService
 {
-    public interface IBookService
-    {
-        Task<IEnumerable<BookDto>> GetAllAsync();
-        Task<BookDetailsDto?> GetByIdAsync(Guid id);
-        Task<BookDetailsDto?> CreateAsync(CreateBookDto dto);
-        Task<bool> UpdateAsync(UpdateBookDto dto);
-        Task<bool> DeleteAsync(Guid id);
-
-        Task<IEnumerable<BookDto>> SearchAsync(string? title, string? author, string? category);
-        Task<IEnumerable<BookDto>> GetByStatusAsync(string status);
-    }
+    Task<List<BookDto>> GetAllAsync();
+    Task<BookDetailsDto?> GetByIdAsync(Guid id);
+    Task<Guid> CreateAsync(CreateBookDto dto);
+    Task<bool> UpdateAsync(UpdateBookDto dto);
+    Task<bool> DeleteAsync(Guid id);
+    Task<List<BookDto>> SearchAsync(string? title, string? author, string? category);
+    Task<List<BookDto>> GetByStatusAsync(string status);
 }
+

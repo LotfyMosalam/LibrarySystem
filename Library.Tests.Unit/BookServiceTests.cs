@@ -1,156 +1,206 @@
-﻿using AutoMapper;
-using FluentValidation;
-using Library.Application.DTOs.Auth;
-using Library.Application.DTOs.Books;
-using Library.Application.Interfaces;
-using Library.Application.Mappings;
-using Library.Core.Entities;
-using Library.Infrastructure.Persistence;
-using Library.Infrastructure.Repositories;
-using Library.Infrastructure.Services;
-using Microsoft.EntityFrameworkCore;
+﻿using Xunit;
 using Moq;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Xunit;
+using Library.Core.Entities;
+using Library.Core.Enums;
+using Library.Application.DTOs.Books;
+using Library.Application.Interfaces;
 
-namespace Library.Tests.Unit
+namespace Library.Tests.Unit.Services
 {
-    public class BookServiceTests : IDisposable
+    public class BookServiceTests
     {
-        private readonly LibraryDbContext _context;
-        private readonly IMapper _mapper;
-        private readonly UnitOfWork _unitOfWork;
+        private readonly Mock<IBookRepository> _repoMock;
+        private readonly Mock<IUnitOfWork> _unitMock;
         private readonly BookService _service;
 
         public BookServiceTests()
         {
-            
-            var options = new DbContextOptionsBuilder<LibraryDbContext>()
-                .UseInMemoryDatabase($"LibTest_{Guid.NewGuid()}")
-                .Options;
-
-            _context = new LibraryDbContext(options);
-
-            
-            var mapperMock = new Mock<IMapper>();
-            mapperMock.Setup(m => m.Map<BookDto>(It.IsAny<Book>())).Returns(new BookDto());
-            _mapper = mapperMock.Object;
-
-            
-            _unitOfWork = new UnitOfWork(_context);
-
-            
-            var createValidator = new InlineValidator<CreateBookDto>();
-            createValidator.RuleFor(x => x.Title).NotEmpty();
-
-            var updateValidator = new InlineValidator<UpdateBookDto>();
-            updateValidator.Include(createValidator);
-            updateValidator.RuleFor(x => x.Id).NotEmpty();
-
-            
-            var logger = new TestActivityLogger(_context);
-
-            
-            _service = new BookService(_unitOfWork, _mapper, createValidator, updateValidator, logger, _context);
-
-            
-            SeedData().GetAwaiter().GetResult();
+            _repoMock = new Mock<IBookRepository>();
+            _unitMock = new Mock<IUnitOfWork>();
+            _service = new BookService(_repoMock.Object, _unitMock.Object);
         }
 
-        private async Task SeedData()
+        [Fact]
+        public async Task GetAllAsync_ShouldReturnMappedBooks()
         {
-            var author = new Author { FirstName = "John", LastName = "Doe" };
-            var publisher = new Publisher { Name = "Acme Pub" };
-            var lang = new Language { Name = "English", IsoCode = "en" };
-
-            var book = new Book
+            // Arrange
+            var books = new List<Book>
             {
-                Title = "Unit Testing 101",
-                ISBN = "ISBN-1111",
-                Publisher = publisher,
-                Language = lang
+                new Book
+                {
+                    Id = Guid.NewGuid(),
+                    Title = "Book 1",
+                    ISBN = "123",
+                    Edition = "1st",
+                    PublicationYear = 2020,
+                    Summary = "Test Summary",
+                    Status = BookStatus.Available,
+                    Publisher = new Publisher { Name = "Pub 1" },
+                    Language = new Language { Name = "English" },
+                    BookAuthors = new List<BookAuthor>
+                    {
+                        new BookAuthor { Author = new Author { FirstName = "Author1" } }
+                    },
+                    BookCategories = new List<BookCategory>
+                    {
+                        new BookCategory { Category = new Category { Name = "Fiction" } }
+                    }
+                }
             };
 
-            _context.Authors.Add(author);
-            _context.Publishers.Add(publisher);
-            _context.Languages.Add(lang);
-            _context.Books.Add(book);
+            _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(books);
 
-            await _context.SaveChangesAsync();
+            // Act
+            var result = await _service.GetAllAsync();
 
-            _context.BookAuthors.Add(new BookAuthor { AuthorId = author.Id, BookId = book.Id });
-            await _context.SaveChangesAsync();
+            // Assert
+            Assert.Single(result);
+            Assert.Equal("Book 1", result[0].Title);
+            Assert.Contains("Author1", result[0].Authors);
+            Assert.Contains("Fiction", result[0].Categories);
         }
 
         [Fact]
-        public async Task GetAllAsync_ReturnsBooks()
+        public async Task GetByIdAsync_ShouldReturnNull_WhenBookNotFound()
         {
-            var list = await _service.GetAllAsync();
+            _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Book?)null);
 
-            Assert.NotEmpty(list);
-            Assert.Contains(list, b => b.Title.Contains("Unit Testing"));
+            var result = await _service.GetByIdAsync(Guid.NewGuid());
+
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task CreateAsync_CreatesBook()
+        public async Task CreateAsync_ShouldAddBook_AndReturnId()
         {
+            // Arrange
             var dto = new CreateBookDto
             {
                 Title = "New Book",
-                ISBN = "ISBN-2222"
+                ISBN = "456",
+                Status = "Available",
+                AuthorIds = new List<Guid> { Guid.NewGuid() },
+                CategoryIds = new List<Guid> { Guid.NewGuid() }
             };
 
-            var created = await _service.CreateAsync(dto);
+            _repoMock.Setup(r => r.AddAsync(It.IsAny<Book>())).Returns(Task.CompletedTask);
+            _unitMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
-            Assert.NotNull(created);
-            Assert.Equal("New Book", created.Title);
 
-            var stored = await _context.Books.FirstOrDefaultAsync(b => b.Title == "New Book");
-            Assert.NotNull(stored);
+            // Act
+            var id = await _service.CreateAsync(dto);
+
+            // Assert
+            Assert.NotEqual(Guid.Empty, id);
+            _repoMock.Verify(r => r.AddAsync(It.IsAny<Book>()), Times.Once);
+            _unitMock.Verify(u => u.SaveChangesAsync(), Times.Once);
         }
 
-        public void Dispose()
+        [Fact]
+        public async Task UpdateAsync_ShouldReturnFalse_WhenBookNotFound()
         {
-            _context.Database.EnsureDeleted();
-            _context.Dispose();
+            _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Book?)null);
+
+            var dto = new UpdateBookDto { Id = Guid.NewGuid(), Title = "Updated" };
+            var result = await _service.UpdateAsync(dto);
+
+            Assert.False(result);
         }
 
-        
-        private class TestActivityLogger : IActivityLogger
+        [Fact]
+        public async Task UpdateAsync_ShouldUpdateBook_WhenExists()
         {
-            private readonly LibraryDbContext _ctx;
-            public TestActivityLogger(LibraryDbContext ctx) => _ctx = ctx;
+            var book = new Book { Id = Guid.NewGuid(), Title = "Old" };
+            _repoMock.Setup(r => r.GetByIdAsync(book.Id)).ReturnsAsync(book);
 
-            public async Task<IEnumerable<ActivityLogDto>> GetByUserIdAsync(string userId)
+            var dto = new UpdateBookDto
             {
-                var logs = await _ctx.ActivityLogs
-                    .Where(l => l.UserId == userId)
-                    .ToListAsync();
+                Id = book.Id,
+                Title = "New Title",
+                AuthorIds = new List<Guid> { Guid.NewGuid() },
+                CategoryIds = new List<Guid> { Guid.NewGuid() }
+            };
 
-                return logs.Select(l => new ActivityLogDto
-                {
-                    Id = l.Id,
-                    Action = l.Action,
-                    EntityType = l.EntityType,
-                    Metadata = l.Metadata,
-                    PerformedAt = l.PerformedAt
-                });
-            }
+            _repoMock.Setup(r => r.UpdateAsync(It.IsAny<Book>())).Returns(Task.CompletedTask);
+            _unitMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
 
-            public async Task LogAsync(string userId, string action, string entity, string metadata)
+
+            var result = await _service.UpdateAsync(dto);
+
+            Assert.True(result);
+            Assert.Equal("New Title", book.Title);
+            _repoMock.Verify(r => r.UpdateAsync(book), Times.Once);
+            _unitMock.Verify(u => u.SaveChangesAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_ShouldReturnFalse_WhenBookNotFound()
+        {
+            _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Book?)null);
+
+            var result = await _service.DeleteAsync(Guid.NewGuid());
+
+            Assert.False(result);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_ShouldDelete_WhenBookExists()
+        {
+            var book = new Book { Id = Guid.NewGuid(), Title = "Test" };
+            _repoMock.Setup(r => r.GetByIdAsync(book.Id)).ReturnsAsync(book);
+
+            _repoMock.Setup(r => r.DeleteAsync(book)).Returns(Task.CompletedTask);
+            _unitMock.Setup(u => u.SaveChangesAsync()).ReturnsAsync(1);
+
+
+            var result = await _service.DeleteAsync(book.Id);
+
+            Assert.True(result);
+            _repoMock.Verify(r => r.DeleteAsync(book), Times.Once);
+            _unitMock.Verify(u => u.SaveChangesAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetByStatusAsync_ShouldReturnBooks_WhenStatusValid()
+        {
+            var books = new List<Book>
             {
-                await _ctx.ActivityLogs.AddAsync(new ActivityLog
-                {
-                    Action = action,
-                    EntityType = entity,
-                    Metadata = metadata,
-                    PerformedAt = DateTime.UtcNow,
-                    UserId = userId
-                });
-                await _ctx.SaveChangesAsync();
-            }
+                new Book { Id = Guid.NewGuid(), Title = "Book 1", Status = BookStatus.Available }
+            };
+
+            _repoMock.Setup(r => r.GetByStatusAsync(BookStatus.Available)).ReturnsAsync(books);
+
+            var result = await _service.GetByStatusAsync("Available");
+
+            Assert.Single(result);
+            Assert.Equal("Book 1", result[0].Title);
+        }
+
+        [Fact]
+        public async Task GetByStatusAsync_ShouldReturnEmpty_WhenStatusInvalid()
+        {
+            var result = await _service.GetByStatusAsync("InvalidStatus");
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task SearchAsync_ShouldReturnMatchingBooks()
+        {
+            var books = new List<Book>
+            {
+                new Book { Id = Guid.NewGuid(), Title = "C# Basics", Status = BookStatus.Available }
+            };
+
+            _repoMock.Setup(r => r.SearchAsync("C#", null, null)).ReturnsAsync(books);
+
+            var result = await _service.SearchAsync("C#", null, null);
+
+            Assert.Single(result);
+            Assert.Equal("C# Basics", result[0].Title);
         }
     }
 }

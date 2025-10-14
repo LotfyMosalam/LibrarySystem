@@ -1,4 +1,6 @@
 ﻿using Library.Application.Interfaces;
+using Library.Application.Mappings;
+using Library.Application.Services;
 using Library.Infrastructure.Identity;
 using Library.Infrastructure.Persistence;
 using Library.Infrastructure.Repositories;
@@ -28,6 +30,8 @@ namespace Library.Infrastructure
 
             services.AddIdentityServices(configuration);
 
+            services.AddAutoMapper(typeof(MappingProfile));
+
             // ---------- Repositories ----------
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
@@ -40,6 +44,7 @@ namespace Library.Infrastructure
             services.AddScoped<IAuthorRepository, AuthorRepository>();
             services.AddScoped<IPublisherRepository, PublisherRepository>();
             services.AddScoped<ISearchRepository, SearchRepository>();
+            services.AddScoped<IBookCopyRepository, BookCopyRepository>();
 
             // ---------- Services ----------
             services.AddScoped<IActivityLogger, ActivityLogger>();
@@ -51,6 +56,7 @@ namespace Library.Infrastructure
             services.AddScoped<IAuthorService, AuthorService>();
             services.AddScoped<IPublisherService, PublisherService>();
             services.AddScoped<ISearchService, SearchService>();
+            services.AddScoped<IBookCopyService, BookCopyService>();
 
             return services;
         }

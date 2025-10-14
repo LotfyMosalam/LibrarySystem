@@ -51,6 +51,17 @@ services.Configure<ApiBehaviorOptions>(options =>
     };
 });
 
+// ---------- CORS ----------
+services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", builder =>
+    {
+        builder.AllowAnyOrigin()
+               .AllowAnyMethod()
+               .AllowAnyHeader();
+    });
+});
+
 // ---------- Swagger ----------
 services.AddEndpointsApiExplorer();
 services.AddSwaggerGen(options =>
@@ -114,7 +125,7 @@ services.AddIdentityCore<LibraryUser>(options =>
 .AddRoles<LibraryRole>()
 .AddEntityFrameworkStores<LibraryDbContext>();
 
-services.AddIdentityServices(configuration); 
+services.AddIdentityServices(configuration);
 
 // ---------- Authentication: JWT ----------
 var jwtSection = configuration.GetSection("Jwt");
@@ -151,11 +162,8 @@ services.AddAuthorization(options =>
 });
 
 // ---------- Dependency Injection ----------
-services.AddApplicationServices(); 
-services.AddInfrastructureServices(configuration); 
-
-
-// ---------- Logging & Activity ----------
+services.AddApplicationServices();
+services.AddInfrastructureServices(configuration);
 services.AddScoped<IActivityLogger, ActivityLogger>();
 
 // ---------- Build App ----------
@@ -180,7 +188,8 @@ else
 
 // ---------- Middlewares ----------
 app.UseSerilogRequestLogging();
-app.UseRateLimiter(); 
+app.UseCors("AllowAll"); 
+app.UseRateLimiter();
 app.UseGlobalExceptionMiddleware();
 app.UseHttpsRedirection();
 app.UseAuthentication();

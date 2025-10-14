@@ -2,11 +2,6 @@
 using Library.Core.Entities;
 using Library.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Library.Infrastructure.Repositories
 {
@@ -24,6 +19,13 @@ namespace Library.Infrastructure.Repositories
             return await _context.BookCopies
                 .Include(bc => bc.Book)
                 .FirstOrDefaultAsync(bc => bc.Id == id);
+        }
+
+        public async Task<IEnumerable<BookCopy>> GetByBookIdAsync(Guid bookId)
+        {
+            return await _context.BookCopies
+                .Where(bc => bc.BookId == bookId)
+                .ToListAsync();
         }
     }
 }

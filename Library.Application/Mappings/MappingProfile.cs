@@ -24,6 +24,14 @@ namespace Library.Application.Mappings
 
             CreateMap<CreateBookDto, Book>();
             CreateMap<UpdateBookDto, Book>();
+
+            CreateMap<BookDto, Book>()
+                .ForMember(dest => dest.BookAuthors, opt => opt.MapFrom(src =>src.Authors
+                    ))
+                .ForMember(dest => dest.BookCategories, opt => opt.MapFrom(src =>
+                    src.Categories))
+                .ForMember(dest => dest.Publisher, opt => opt.MapFrom(src => src.PublisherName))
+                .ForMember(dest => dest.Language, opt => opt.MapFrom(src => src.Language));
         }
     }
 }
