@@ -1,0 +1,15 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Library.Application.DTOs.Languages
+{
+    public class LanguageDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = null!;
+        public string? IsoCode { get; set; }
+    }
+}

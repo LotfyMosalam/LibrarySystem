@@ -45,6 +45,7 @@ namespace Library.Infrastructure
             services.AddScoped<IPublisherRepository, PublisherRepository>();
             services.AddScoped<ISearchRepository, SearchRepository>();
             services.AddScoped<IBookCopyRepository, BookCopyRepository>();
+            services.AddScoped<ILanguageRepository, LanguageRepository>();
 
             // ---------- Services ----------
             services.AddScoped<IActivityLogger, ActivityLogger>();
@@ -57,6 +58,7 @@ namespace Library.Infrastructure
             services.AddScoped<IPublisherService, PublisherService>();
             services.AddScoped<ISearchService, SearchService>();
             services.AddScoped<IBookCopyService, BookCopyService>();
+            services.AddScoped<ILanguageService, LanguageService>();
 
             return services;
         }
