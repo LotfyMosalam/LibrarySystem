@@ -15,8 +15,6 @@ namespace Library.Application.DTOs.BookCopy
         public string? InventoryCode { get; set; }
         public BookCopyStatus Status { get; set; }
         public string? Location { get; set; }
-
-        // Optional: Include book title for display
         public string? BookTitle { get; set; }
     }
 
